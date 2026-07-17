@@ -407,7 +407,7 @@ class DashboardDAO(BaseDAO[Dashboard]):
         dashboard.json_metadata = json.dumps(md)
 
     @staticmethod
-    def favorited_ids(dashboards: list[Dashboard]) -> list[FavStar]:
+    def favorited_ids(dashboards: list[Dashboard]) -> list[int]:
         ids = [dash.id for dash in dashboards]
         return [
             star.obj_id
