@@ -15,6 +15,8 @@
 # specific language governing permissions and limitations
 # under the License.
 
+from typing import Any
+
 import pandas as pd
 import pytest
 from pytest_mock import MockerFixture
@@ -407,6 +409,41 @@ def test_normalize_prequery_result_type_custom_sql() -> None:
         sqla_table._normalize_prequery_result_type(row, dimension, columns_by_name)
         == "Car"
     )
+
+
+def test_normalize_prequery_result_type_dict_column_forwards_db_extra(
+    mocker: MockerFixture,
+) -> None:
+    """
+    Test that the dict-column branch of `_normalize_prequery_result_type`
+    forwards the database's `extra` to `convert_dttm`.
+    """
+    db_extra: dict[str, Any] = {"version": "7.8"}
+    database = Database(database_name="my_db", sqlalchemy_uri="sqlite://")
+    mocker.patch.object(database, "get_extra", return_value=db_extra)
+
+    sqla_table = SqlaTable(
+        table_name="my_sqla_table",
+        columns=[],
+        metrics=[],
+        database=database,
+    )
+    convert_dttm = mocker.patch.object(
+        sqla_table.db_engine_spec, "convert_dttm", return_value=None
+    )
+
+    row: pd.Series = {
+        "ds": "2021-01-01T00:00:00",
+    }
+    dimension: str = "ds"
+    columns_by_name: dict[str, Any] = {
+        "ds": {"type": "TIMESTAMP", "is_temporal": True},
+    }
+
+    sqla_table._normalize_prequery_result_type(row, dimension, columns_by_name)
+
+    convert_dttm.assert_called_once()
+    assert convert_dttm.call_args.kwargs["db_extra"] == db_extra
 
 
 def test_fetch_metadata_with_comment_field_new_columns(mocker: MockerFixture) -> None:

@@ -1508,7 +1508,7 @@ class ExploreMixin:  # pylint: disable=too-many-public-methods
                 and isinstance(value, str)
             ):
                 sql = self.db_engine_spec.convert_dttm(
-                    column_.get("type"), dateutil.parser.parse(value), db_extra=None
+                    column_.get("type"), dateutil.parser.parse(value), db_extra=db_extra
                 )
 
                 if sql:
