@@ -409,6 +409,43 @@ def test_normalize_prequery_result_type_custom_sql() -> None:
     )
 
 
+def test_normalize_prequery_result_type_dict_column_forwards_db_extra(
+    mocker: MockerFixture,
+) -> None:
+    """
+    Test that the dict-column branch of `_normalize_prequery_result_type`
+    forwards the database's extra to `convert_dttm`.
+    """
+    db_extra = {"version": "7.8"}
+    sqla_table = SqlaTable(
+        table_name="my_sqla_table",
+        columns=[],
+        metrics=[],
+        database=Database(database_name="my_db", sqlalchemy_uri="sqlite://"),
+    )
+    mocker.patch.object(sqla_table.database, "get_extra", return_value=db_extra)
+    db_engine_spec = mocker.MagicMock()
+    db_engine_spec.convert_dttm.return_value = None
+    mocker.patch.object(
+        type(sqla_table),
+        "db_engine_spec",
+        new_callable=mocker.PropertyMock,
+        return_value=db_engine_spec,
+    )
+
+    row: pd.Series = {
+        "ds": "2021-01-01 00:00:00",
+    }
+    dimension: str = "ds"
+    columns_by_name: dict[str, TableColumn] = {
+        "ds": {"type": "TIMESTAMP", "is_temporal": True},
+    }
+
+    sqla_table._normalize_prequery_result_type(row, dimension, columns_by_name)
+
+    assert db_engine_spec.convert_dttm.call_args.kwargs["db_extra"] == db_extra
+
+
 def test_fetch_metadata_with_comment_field_new_columns(mocker: MockerFixture) -> None:
     """Test that fetch_metadata correctly assigns comment field to description
     for new columns
