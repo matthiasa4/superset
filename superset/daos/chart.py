@@ -127,7 +127,7 @@ class ChartDAO(BaseDAO[Slice]):
         return chart
 
     @staticmethod
-    def favorited_ids(charts: list[Slice]) -> list[FavStar]:
+    def favorited_ids(charts: list[Slice]) -> list[int]:
         ids = [chart.id for chart in charts]
         return [
             star.obj_id
